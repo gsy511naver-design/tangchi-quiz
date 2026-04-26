@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>탕치기 — 처방 선택 퀴즈</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500&display=swap');
+
+  :root {
+    --ink: #1a1208;
+    --paper: #f5efe3;
+    --paper2: #ede5d4;
+    --gold: #b8860b;
+    --gold-light: #d4a843;
+    --red: #8b1a1a;
+    --green: #2d5a27;
+    --green-light: #e8f5e3;
+    --red-light: #fdf0f0;
+    --muted: #6b5d4f;
+    --border: #c9b99a;
+    --star: #c8860b;
+    --pass: #4a7a9b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(184,134,11,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(139,26,26,0.04) 0%, transparent 50%);
+  }
+
+  header {
+    text-align: center;
+    padding: 2rem 1rem 1.2rem;
+    border-bottom: 2px solid var(--border);
+    background: linear-gradient(to bottom, #ede5d4, var(--paper));
+    position: relative;
+  }
+  header::before, header::after {
+    content: '◈'; position: absolute; top: 50%; transform: translateY(-50%);
+    color: var(--gold); font-size: 1.2rem; opacity: 0.5;
+  }
+  header::before { left: 2rem; }
+  header::after  { right: 2rem; }
+
+  .title { font-family: 'Noto Serif KR', serif; font-size: 2rem; font-weight: 700; color: var(--ink); letter-spacing: 0.15em; }
+  .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; letter-spacing: 0.05em; }
+
+  /* ── 설정 화면 (구글시트) ── */
+  .settings-screen { max-width: 680px; margin: 2rem auto; padding: 0 1rem; display: none; }
+  .settings-box { background: white; border: 1.5px solid var(--border); border-radius: 4px; padding: 2rem; box-shadow: 2px 3px 12px rgba(0,0,0,0.07); }
+  .settings-title { font-family: 'Noto Serif KR', serif; font-size: 1rem; color: var(--gold); letter-spacing: 0.1em; margin-bottom: 1.2rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--border); }
+  .settings-row { margin-bottom: 1rem; }
+  .settings-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.35rem; letter-spacing: 0.05em; }
+  .settings-input {
+    width: 100%; padding: 0.55rem 0.8rem; border: 1.5px solid var(--border); border-radius: 3px;
+    font-size: 0.85rem; font-family: 'Noto Sans KR', sans-serif; color: var(--ink);
+    background: var(--paper); transition: border-color 0.15s;
+  }
+  .settings-input:focus { outline: none; border-color: var(--gold); }
+  .settings-hint { font-size: 0.72rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.6; }
+  .settings-hint a { color: var(--gold); }
+  .settings-btns { display: flex; gap: 0.6rem; margin-top: 1.5rem; flex-wrap: wrap; }
+  .settings-save-btn {
+    padding: 0.65rem 1.8rem; background: var(--ink); color: var(--paper); border: none; border-radius: 2px;
+    font-family: 'Noto Serif KR', serif; font-size: 0.9rem; letter-spacing: 0.08em; cursor: pointer; transition: background 0.2s;
+  }
+  .settings-save-btn:hover { background: var(--gold); }
+  .settings-cancel-btn {
+    padding: 0.65rem 1.5rem; background: white; color: var(--muted); border: 1.5px solid var(--border); border-radius: 2px;
+    font-family: 'Noto Serif KR', serif; font-size: 0.9rem; cursor: pointer; transition: all 0.15s;
+  }
+  .settings-cancel-btn:hover { border-color: var(--muted); }
+  .sheet-status { font-size: 0.78rem; margin-top: 0.8rem; padding: 0.5rem 0.8rem; border-radius: 3px; display: none; }
+  .sheet-status.ok { background: var(--green-light); color: var(--green); border: 1px solid var(--green); }
+  .sheet-status.err { background: var(--red-light); color: var(--red); border: 1px solid var(--red); }
+
+  /* ── 카테고리 선택 화면 ── */
+  .select-screen { max-width: 680px; margin: 2rem auto; padding: 0 1rem; }
+  .select-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .select-title { font-family: 'Noto Serif KR', serif; font-size: 0.85rem; color: var(--muted); letter-spacing: 0.12em; }
+
+  /* 상단 버튼들 */
+  .top-btns { display: flex; gap: 0.4rem; align-items: center; }
+  .top-icon-btn {
+    font-size: 0.72rem; color: var(--muted); background: none;
+    border: 1px solid var(--border); border-radius: 2px; padding: 0.25rem 0.65rem;
+    cursor: pointer; font-family: 'Noto Sans KR', sans-serif; transition: all 0.15s;
+  }
+  .top-icon-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .top-icon-btn.active { border-color: var(--star); color: var(--star); background: #fffaed; }
+
+  /* 음독/한글 토글 */
+  .mode-toggle { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+  .toggle-label { font-size: 0.75rem; color: var(--muted); }
+  .toggle-wrap {
+    display: flex; border: 1.5px solid var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .toggle-opt {
+    padding: 0.25rem 0.8rem; font-size: 0.75rem; font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer; background: white; color: var(--muted); border: none; transition: all 0.15s;
+  }
+  .toggle-opt.active { background: var(--ink); color: var(--paper); }
+
+  .subject-tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .subject-tab {
+    padding: 0.3rem 0.9rem; font-size: 0.78rem; border: 1.5px solid var(--border); border-radius: 2px;
+    background: white; color: var(--muted); cursor: pointer; transition: all 0.15s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .subject-tab:hover { border-color: var(--gold); color: var(--gold); }
+  .subject-tab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+  @media (max-width: 480px) { .category-grid { grid-template-columns: 1fr; } }
+
+  .cat-btn {
+    background: white; border: 1.5px solid var(--border); border-radius: 3px;
+    padding: 1rem 1.2rem; cursor: pointer; text-align: left;
+    transition: all 0.15s ease; display: flex; justify-content: space-between; align-items: center;
+  }
+  .cat-btn:hover { border-color: var(--gold); background: #fdf8ee; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(184,134,11,0.15); }
+  .cat-btn-name { font-family: 'Noto Serif KR', serif; font-size: 1rem; color: var(--ink); letter-spacing: 0.05em; }
+  .cat-btn-count { font-size: 0.72rem; color: var(--muted); background: var(--paper2); border: 1px solid var(--border); border-radius: 2px; padding: 0.1rem 0.45rem; }
+  .cat-btn-all { background: var(--ink); border-color: var(--ink); }
+  .cat-btn-all .cat-btn-name { color: var(--paper); }
+  .cat-btn-all .cat-btn-count { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.2); color: var(--paper); }
+  .cat-btn-all:hover { background: var(--gold); border-color: var(--gold); }
+  .cat-btn-star { background: #fffaed; border-color: var(--star); }
+  .cat-btn-star .cat-btn-name { color: var(--star); }
+  .cat-btn-star .cat-btn-count { background: rgba(200,134,11,0.1); border-color: var(--star); color: var(--star); }
+  .cat-btn-star:hover { background: #fff3cc; }
+
+  /* ── 진행 바 ── */
+  .progress-bar-wrap { padding: 1rem 2rem 0.5rem; max-width: 800px; margin: 0 auto; }
+  .progress-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .score-display { color: var(--gold); font-weight: 500; }
+  .progress-badges { display: flex; gap: 0.4rem; align-items: center; }
+  .pass-badge { font-size: 0.68rem; color: var(--pass); background: #eef4f8; border: 1px solid var(--pass); border-radius: 2px; padding: 0.1rem 0.45rem; }
+  .back-btn {
+    font-size: 0.72rem; color: var(--muted); background: none;
+    border: 1px solid var(--border); border-radius: 2px; padding: 0.15rem 0.6rem;
+    cursor: pointer; font-family: 'Noto Sans KR', sans-serif; transition: all 0.15s;
+  }
+  .back-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .bar-bg { background: var(--paper2); border: 1px solid var(--border); height: 8px; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(to right, var(--gold), var(--gold-light)); border-radius: 4px; transition: width 0.5s ease; }
+
+  /* ── 문제 카드 ── */
+  .card { max-width: 800px; margin: 1.5rem auto; padding: 0 1rem; }
+  .question-box {
+    background: white; border: 1.5px solid var(--border); border-radius: 4px;
+    padding: 1.8rem 2rem; margin-bottom: 1.2rem;
+    box-shadow: 2px 3px 12px rgba(0,0,0,0.07); position: relative;
+  }
+  .question-box::before {
+    content: '症'; position: absolute; top: -0.7rem; left: 1.5rem;
+    background: var(--paper); padding: 0 0.5rem;
+    font-family: 'Noto Serif KR', serif; color: var(--gold); font-size: 0.85rem;
+  }
+  .question-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.6rem; }
+  .question-meta { display: flex; align-items: center; gap: 0.5rem; }
+  .question-num { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.08em; }
+  .star-btn {
+    background: none; border: 1px solid var(--border); border-radius: 2px;
+    padding: 0.15rem 0.5rem; font-size: 0.8rem; cursor: pointer; transition: all 0.15s;
+    color: var(--muted); line-height: 1;
+  }
+  .star-btn:hover { border-color: var(--star); color: var(--star); }
+  .star-btn.starred { border-color: var(--star); color: var(--star); background: #fffaed; }
+
+  .symptoms { font-size: 1rem; line-height: 2; color: var(--ink); }
+  .symptom-tag {
+    display: inline-block; background: var(--paper2); border: 1px solid var(--border);
+    border-radius: 2px; padding: 0.1rem 0.5rem; margin: 0.1rem 0.2rem;
+    font-size: 0.9rem; font-family: 'Noto Serif KR', serif; color: var(--ink);
+  }
+  .instruction { font-size: 0.78rem; color: var(--muted); margin-top: 1rem; padding-top: 0.8rem; border-top: 1px dashed var(--border); letter-spacing: 0.03em; }
+  .options-label { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; margin-bottom: 0.7rem; padding-left: 0.2rem; }
+  .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; }
+  @media (max-width: 500px) { .options-grid { grid-template-columns: 1fr; } }
+
+  .opt-btn {
+    background: white; border: 1.5px solid var(--border); border-radius: 3px;
+    padding: 0.75rem 1rem; text-align: center; cursor: pointer;
+    font-family: 'Noto Serif KR', serif; font-size: 0.95rem; color: var(--ink);
+    transition: all 0.15s ease; position: relative; letter-spacing: 0.05em;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--gold); background: #fdf8ee; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(184,134,11,0.15); }
+  .opt-btn.correct { background: var(--green-light); border-color: var(--green); color: var(--green); font-weight: 600; }
+  .opt-btn.wrong   { background: var(--red-light);   border-color: var(--red);   color: var(--red); text-decoration: line-through; opacity: 0.7; }
+  .opt-btn.dimmed  { opacity: 0.4; }
+  .opt-btn:disabled { cursor: default; }
+  .result-mark { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); font-size: 0.9rem; }
+
+  .answer-panel {
+    margin-top: 1rem; background: #fdfaf4; border: 1px solid var(--border);
+    border-left: 3px solid var(--gold); border-radius: 2px;
+    padding: 1rem 1.2rem; font-size: 0.88rem; line-height: 1.8; display: none;
+  }
+  .answer-panel.show { display: block; animation: fadeIn 0.3s ease; }
+  .answer-panel .ans-title { font-family: 'Noto Serif KR', serif; font-size: 0.75rem; color: var(--gold); letter-spacing: 0.12em; margin-bottom: 0.4rem; }
+  .answer-panel .correct-list { font-family: 'Noto Serif KR', serif; color: var(--green); font-weight: 600; font-size: 1rem; margin-bottom: 0.4rem; }
+  .answer-panel .explain { color: var(--muted); font-size: 0.82rem; }
+
+  /* 버튼 행 */
+  .action-row { display: flex; gap: 0.6rem; margin-top: 1.2rem; justify-content: center; flex-wrap: wrap; }
+  .next-btn {
+    display: none; padding: 0.7rem 2.5rem;
+    background: var(--ink); color: var(--paper); border: none; border-radius: 2px;
+    font-family: 'Noto Serif KR', serif; font-size: 0.95rem; letter-spacing: 0.1em;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .next-btn:hover { background: var(--gold); }
+  .next-btn.show  { display: block; }
+  .pass-btn {
+    display: block; padding: 0.7rem 1.8rem;
+    background: white; color: var(--pass); border: 1.5px solid var(--pass); border-radius: 2px;
+    font-family: 'Noto Serif KR', serif; font-size: 0.95rem; letter-spacing: 0.1em;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .pass-btn:hover { background: #eef4f8; }
+  .pass-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* ── 결과 화면 ── */
+  .result-screen { display: none; text-align: center; max-width: 600px; margin: 3rem auto; padding: 0 1rem; }
+  .result-screen.show { display: block; animation: fadeIn 0.5s ease; }
+  .result-box { background: white; border: 1.5px solid var(--border); border-radius: 4px; padding: 3rem 2rem; box-shadow: 2px 3px 12px rgba(0,0,0,0.07); }
+  .result-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .result-category-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.8rem; letter-spacing: 0.08em; }
+  .result-score { font-family: 'Noto Serif KR', serif; font-size: 2.5rem; font-weight: 700; color: var(--gold); margin-bottom: 0.5rem; }
+  .result-detail { color: var(--muted); font-size: 0.9rem; line-height: 1.8; margin-bottom: 2rem; }
+  .result-btns { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+  .restart-btn {
+    padding: 0.8rem 2rem; background: var(--ink); color: var(--paper); border: none; border-radius: 2px;
+    font-family: 'Noto Serif KR', serif; font-size: 0.95rem; letter-spacing: 0.1em; cursor: pointer; transition: background 0.2s;
+  }
+  .restart-btn:hover { background: var(--gold); }
+  .select-btn {
+    padding: 0.8rem 2rem; background: white; color: var(--ink);
+    border: 1.5px solid var(--border); border-radius: 2px;
+    font-family: 'Noto Serif KR', serif; font-size: 0.95rem; letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s;
+  }
+  .select-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .star-review-btn {
+    padding: 0.8rem 2rem; background: #fffaed; color: var(--star);
+    border: 1.5px solid var(--star); border-radius: 2px;
+    font-family: 'Noto Serif KR', serif; font-size: 0.95rem; letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s;
+    display: none;
+  }
+  .star-review-btn:hover { background: #fff3cc; }
+  .star-review-btn.show { display: block; }
+
+  .feedback-badge {
+    display: inline-block; font-size: 0.72rem; padding: 0.1rem 0.5rem; border-radius: 2px;
+    margin-right: 0.4rem; font-family: 'Noto Sans KR', sans-serif; letter-spacing: 0.05em; vertical-align: middle;
+  }
+  .badge-correct { background: var(--green-light); color: var(--green); border: 1px solid var(--green); }
+  .badge-wrong   { background: var(--red-light);   color: var(--red);   border: 1px solid var(--red); }
+
+  .category-badge {
+    display: inline-block; font-size: 0.68rem; padding: 0.1rem 0.5rem; border-radius: 2px;
+    background: var(--paper2); border: 1px solid var(--border); color: var(--muted);
+    margin-bottom: 0.6rem; letter-spacing: 0.08em; font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  /* 로딩 */
+  .loading-wrap { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 0.9rem; }
+  .loading-spinner { display: inline-block; width: 1.5rem; height: 1.5rem; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 0.8rem; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 토스트 */
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--paper); padding: 0.6rem 1.4rem;
+    border-radius: 3px; font-size: 0.82rem; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">탕치기</div>
+  <div class="subtitle" id="headerSubtitle">처방 선택 퀴즈 · 병증 선택 후 시작</div>
+</header>
+
+<!-- ① 설정 화면 -->
+<div id="settingsScreen" class="settings-screen">
+  <div class="settings-box">
+    <div class="settings-title">⚙ 구글 시트 연동 설정</div>
+
+    <div class="settings-row">
+      <div class="settings-label">구글 시트 ID</div>
+      <input type="text" class="settings-input" id="sheetId" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
+      <div class="settings-hint">
+        시트 URL에서 복사하세요:<br>
+        https://docs.google.com/spreadsheets/d/<strong>[여기 부분]</strong>/edit
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-label">API 키</div>
+      <input type="text" class="settings-input" id="apiKey" placeholder="AIzaSy...">
+      <div class="settings-hint">
+        <a href="https://console.cloud.google.com" target="_blank">Google Cloud Console</a>에서 발급받은 Sheets API 키를 입력하세요.
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-label">시트 탭 이름들 (쉼표로 구분)</div>
+      <input type="text" class="settings-input" id="sheetTabs" placeholder="간계,심계,비계,폐계,신계">
+      <div class="settings-hint">구글 시트 아래쪽 탭 이름과 정확히 같아야 해요.</div>
+    </div>
+
+    <div id="sheetStatus" class="sheet-status"></div>
+
+    <div class="settings-btns">
+      <button class="settings-save-btn" onclick="saveAndLoadSheet()">저장 후 데이터 불러오기</button>
+      <button class="settings-cancel-btn" onclick="cancelSettings()">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- ② 카테고리 선택 -->
+<div id="selectScreen" class="select-screen">
+  <div class="select-header">
+    <div class="select-title">▸ 풀고 싶은 병증을 선택하세요</div>
+    <div class="top-btns">
+      <button class="top-icon-btn" id="modeToggleBtn" onclick="toggleSymptomMode()" title="증상 표시 방식 전환">
+        <span id="modeLabel">음독</span>
+      </button>
+      <button class="top-icon-btn" onclick="showSettings()">⚙ 시트 연동</button>
+    </div>
+  </div>
+
+  <!-- 과목 탭 -->
+  <div class="subject-tabs" id="subjectTabs"></div>
+
+  <div class="category-grid" id="categoryGrid"></div>
+</div>
+
+<!-- ③ 진행 바 -->
+<div id="progressWrap" class="progress-bar-wrap" style="display:none">
+  <div class="progress-meta">
+    <span id="progressText">1 / 1</span>
+    <div class="progress-badges">
+      <span class="score-display" id="scoreText">정답 0 | 오답 0</span>
+      <span class="pass-badge" id="passBadge" style="display:none">패스 0</span>
+    </div>
+    <button class="back-btn" onclick="goSelect()">← 병증 선택</button>
+  </div>
+  <div class="bar-bg"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+</div>
+
+<!-- ④ 문제 카드 -->
+<div class="card" id="quizCard" style="display:none">
+  <div class="question-box">
+    <div id="categoryBadge" class="category-badge"></div>
+    <div class="question-top">
+      <div class="question-meta">
+        <div class="question-num" id="questionNum">문제 1</div>
+      </div>
+      <button class="star-btn" id="starBtn" onclick="toggleStar()">☆ 별표</button>
+    </div>
+    <div class="symptoms" id="symptomsArea"></div>
+    <div class="instruction" id="instruction"></div>
+  </div>
+  <div class="options-label">▾ 처방 선택</div>
+  <div class="options-grid" id="optionsGrid"></div>
+  <div class="answer-panel" id="answerPanel">
+    <div class="ans-title">正 答</div>
+    <div class="correct-list" id="correctList"></div>
+    <div class="explain" id="explainText"></div>
+  </div>
+  <div class="action-row">
+    <button class="pass-btn" id="passBtn" onclick="passQuestion()">↷ 패스</button>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">다음 문제 →</button>
+  </div>
+</div>
+
+<!-- ⑤ 결과 화면 -->
+<div class="result-screen" id="resultScreen">
+  <div class="result-box">
+    <div class="result-icon" id="resultIcon">🔥</div>
+    <div class="result-category-label" id="resultCategoryLabel"></div>
+    <div class="result-score" id="resultScore"></div>
+    <div class="result-detail" id="resultDetail"></div>
+    <div class="result-btns">
+      <button class="select-btn" onclick="goSelect()">병증 선택</button>
+      <button class="restart-btn" onclick="restartSame()">같은 병증 다시</button>
+      <button class="star-review-btn" id="starReviewBtn" onclick="startStarReview()">⭐ 별표 문제만 다시</button>
+    </div>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════
+//  내장 데이터 (간계 기본 데이터)
+// ══════════════════════════════
+const BUILTIN_DATA = {
+  '간계': {
+    questions: [
+      { category:'간실증', symptoms:['양쪽 옆구리 창통','유방 창통','짜증을 잘 냄','정신이 억울하고 답답함','트림이 잘 남','식욕부진','입이 씀','설태가 얇고 흼','맥이 현맥'], symptoms_ko:['양쪽 옆구리 창통','유방 창통','짜증을 잘 냄','정신이 억울하고 답답함','트림이 잘 남','식욕부진','입이 씀','설태가 얇고 흼','맥이 현맥'], answers:['시호소간탕'], explain:'간울(肝鬱) — 간의 소설 기능 실조. 소간리기법.' },
+      { category:'간실증', symptoms:['인후에 이물감이 있음','뱉어도 안 나오고 삼켜도 안 넘어감','설태가 얇고 흼','맥이 현활맥'], symptoms_ko:['인후에 이물감이 있음','뱉어도 안 나오고 삼켜도 안 넘어감','설태가 얇고 흼','맥이 현활맥'], answers:['반하후박탕','가미사칠탕'], explain:'담기울결(痰氣鬱結, 매핵기) — 기울+담음이 인후에 맺힘. 이기화담법.' },
+      { category:'간실증', symptoms:['갑자기 극렬한 두통','현훈','눈이 빨갛게 충혈됨','얼굴이 붉음','짜증을 잘 내고 화를 잘 냄','입이 쓰고 인후가 건조함','이명','귀가 잘 안 들림','옆구리가 찌르듯 아픔','피를 토하거나 코피가 남','소변이 누렇고 진함','변비','혀가 붉고 태가 노람','맥이 현삭맥'], symptoms_ko:['갑자기 극렬한 두통','어지러움','눈 충혈','얼굴 붉음','짜증·분노','입이 쓰고 목이 마름','귀울림','청력저하','옆구리 찌르는 통증','토혈·코피','소변 濃黃','변비','혀 붉고 태 노람','맥 현삭'], answers:['용담사간탕','당귀용회환','시경청간탕'], explain:'간화상염(肝火上炎) — 간화가 위로 타오름. 청간사화법.' },
+      { category:'간실증', symptoms:['소복 창통','고환이 당겨 아프고 커지며 아래로 쳐짐','음낭이 차고 오그라듦','사지가 차고 외한이 있음','혀가 윤활하고 태가 흼','맥이 침현맥'], symptoms_ko:['아랫배 창통','고환 당김·비대·하수','음낭 냉·수축','사지 냉기·오한','혀 윤활 태 흼','맥 침현'], answers:['난간전','팔미'], explain:'한체간맥(寒滯肝脈) — 한사가 간맥에 응체. 난간산한법.' },
+      { category:'간허증', symptoms:['현훈','얼굴에 화기가 없음','사물이 흐릿하게 보임','눈이 건조하고 껄끄러움','밤눈이 어두움','이명','꿈이 많음','근맥이 당기고 경련남','사지가 저리고 마비됨','기육이 떨림','월경량이 적거나 경폐됨','손톱·발톱이 윤택하지 않음','혀가 담백함','맥이 현세맥 혹은 구맥'], symptoms_ko:['어지러움','창백한 안색','시력 저하·흐림','안구 건조·이물감','야맹증','귀울림','다몽','근육 당김·경련','사지 저림·마비','근육 떨림','월경량 감소·무월경','손발톱 윤기없음','혀 담백','맥 현세·구'], answers:['보간탕','익기보혈탕','사물탕'], explain:'간혈부족(肝血不足) — 간혈 부족으로 간의 유양 기능 저하.' },
+      { category:'간허증', symptoms:['두창통이 면면히 지속됨','현훈','얼굴이 붉고 눈이 충혈됨','화를 잘 냄','정신이 흥분됨','이명','잠을 못 잠','혀가 붉고 태가 적거나 없음','맥이 현맥 혹은 세맥'], symptoms_ko:['면면히 지속되는 두통','어지러움','안면홍조·눈 충혈','쉽게 화남','흥분 상태','귀울림','불면','혀 붉음 태 적음','맥 현·세'], answers:['천마구등음'], explain:'간양상항(肝陽上亢) — 간음 부족으로 간양이 항성. 자음·평간·잠양법.' },
+      { category:'간풍내동', symptoms:['두통·현훈','사지가 마목되고 떨림','말이 어눌함','보행장애','혀가 붉음','맥이 현맥','심하면 의식장애·안면마비·반신마비·실어증'], symptoms_ko:['두통·어지러움','사지 저림·떨림','언어 불명확','보행 어려움','혀 붉음','맥 현','심하면 의식장애·안면마비·반신마비·실어증'], answers:['진간식풍탕','천마구등음'], explain:'간양화풍(肝陽化風) — 중년 이후, 음허 기반, 만성. 평간식풍법.' },
+      { category:'황달', symptoms:['눈·신체가 선명하게 누렇게 됨','발열','갈증','가슴 속이 답답하고 구역질남','오심구토','대변이 굳고 막힘','소변이 단소하고 누렇게 적음','설태가 노랗고 느끼함','맥이 현삭맥'], symptoms_ko:['눈·피부 선명한 황달','발열','갈증','가슴 답답·구역','오심구토','변비','소변 진노랑','태 황니','맥 현삭'], answers:['인진호탕'], explain:'양황 습열황달(열>습) — 급성 바이러스성 간염. 청열이습·사하해독법.' },
+      { category:'협통', symptoms:['통처가 이리저리 유주함','정신 상태 변화에 따라 통증이 증감함','흉부가 답답하고 트림이 잦음','완복 창만','설태가 얇음','맥이 현맥'], symptoms_ko:['이동성 통증','정서에 따라 통증 변함','가슴 답답·트림','상복부 창만','태 얇음','맥 현'], answers:['소시호탕','당귀용회환','침향강기산'], explain:'기울협통(氣鬱脇痛) — 경증: 소시호탕, 중증: 당귀용회환. 소간이기법.' },
+      { category:'노권상', symptoms:['육체적 과로','기허','땀이 나지 않음(무한증)'], symptoms_ko:['육체 과로','기허','무한증'], answers:['보중익기탕'], explain:'노력상기(勞力傷氣) — 육체 과로로 기허. 보중익기법.' },
+      { category:'노권상', symptoms:['사려과다','심혈 손상','식은땀이 남(유한증)'], symptoms_ko:['과도한 사려','심혈 손상','자한'], answers:['황기건중탕'], explain:'노심상혈(勞心傷血) — 사려과다로 심혈 손상. 보혈양심법.' },
+      { category:'노권상', symptoms:['심신이 모두 과로함','기혈이 모두 상함'], symptoms_ko:['심신 과로','기혈 모두 손상'], answers:['쌍화탕'], explain:'심력구로(心力俱勞) — 심신 모두 과로, 기혈개상. 기혈쌍보법.' },
+    ],
+    categories: ['전체','간실증','간허증','간풍내동','황달','협통','노권상']
+  }
+};
+
+const ALL_PRESCRIPTIONS = [
+  '시호소간탕','반하후박탕','가미사칠탕','격하축어탕','시호소간음','생간건비탕',
+  '소요산 가 사인 진피 후박','해간전','향사온비탕','평진건비탕',
+  '시평탕가오약향부자목향청피','이기유간탕','용담사간탕','당귀용회환','시경청간탕',
+  '난간전','팔미','인진호탕','금령자산',
+  '보간탕','익기보혈탕','사물탕','기국지황환','일관전','천마구등음',
+  '양혈윤조탕','귀비온담탕','난간온양탕','생간건비탕 가 등심',
+  '생간건비탕 합 사향소합원','진간식풍탕',
+  '영양구등탕','인진오령산','인진호탕 합 서각지황탕','황련해독탕','시호청간탕',
+  '귀비탕 합 삼출건비탕 가 인진','귀비탕','인삼양영탕',
+  '소시호탕','침향강기산','도인승기탕','궁하탕','소식청간탕',
+  '소요산','육울탕','소적정원산','당귀활혈탕','비기환','소적탕',
+  '삼습탕','승양산화탕','과루지각탕','목향조기산','척창음',
+  '보중익기탕','황기건중탕','쌍화탕',
+  '팔물탕 가 목향·청피·계심','사물탕 가 시호·청피','이기유간탕',
+  '시호사물탕 가 도인·홍화·유향·몰약·현호색·청피',
+];
+
+// ══════════════════════════════
+//  상태 변수
+// ══════════════════════════════
+let questions = [], currentIdx = 0, correctCount = 0, wrongCount = 0;
+let revealed = false, selectedAnswers = new Set(), wrongSelected = new Set();
+let currentCategory = '전체', currentSubject = '';
+let passedIndices = [], passMode = false;
+let starredIds = new Set();
+let symptomMode = 'ko'; // 'hanja' or 'ko'
+let allData = {}; // subject -> { questions, categories }
+let currentSubjectList = [];
+let currentQuestionId = null;
+
+// ══════════════════════════════
+//  로컬스토리지
+// ══════════════════════════════
+function loadStorage() {
+  const saved = localStorage.getItem('tangchi_starred');
+  if (saved) starredIds = new Set(JSON.parse(saved));
+  const mode = localStorage.getItem('tangchi_symptom_mode');
+  if (mode) symptomMode = mode;
+  const cfg = localStorage.getItem('tangchi_sheet_cfg');
+  if (cfg) {
+    const { sheetId, apiKey, sheetTabs } = JSON.parse(cfg);
+    if (sheetId) document.getElementById('sheetId').value = sheetId;
+    if (apiKey)  document.getElementById('apiKey').value = apiKey;
+    if (sheetTabs) document.getElementById('sheetTabs').value = sheetTabs;
+  }
+}
+
+function saveStars() {
+  localStorage.setItem('tangchi_starred', JSON.stringify([...starredIds]));
+}
+
+function saveMode() {
+  localStorage.setItem('tangchi_symptom_mode', symptomMode);
+}
+
+// ══════════════════════════════
+//  구글 시트 연동
+// ══════════════════════════════
+function showSettings() {
+  document.getElementById('selectScreen').style.display = 'none';
+  document.getElementById('settingsScreen').style.display = 'block';
+}
+
+function cancelSettings() {
+  document.getElementById('settingsScreen').style.display = 'none';
+  document.getElementById('selectScreen').style.display = 'block';
+}
+
+async function saveAndLoadSheet() {
+  const sheetId  = document.getElementById('sheetId').value.trim();
+  const apiKey   = document.getElementById('apiKey').value.trim();
+  const sheetTabs = document.getElementById('sheetTabs').value.trim();
+
+  if (!sheetId || !apiKey || !sheetTabs) {
+    showSheetStatus('모든 항목을 입력해주세요.', 'err');
+    return;
+  }
+
+  localStorage.setItem('tangchi_sheet_cfg', JSON.stringify({ sheetId, apiKey, sheetTabs }));
+  const tabs = sheetTabs.split(',').map(t => t.trim()).filter(Boolean);
+
+  showSheetStatus('데이터 불러오는 중...', '');
+  try {
+    const loaded = {};
+    for (const tab of tabs) {
+      const data = await fetchSheetTab(sheetId, apiKey, tab);
+      if (data) loaded[tab] = data;
+    }
+    if (Object.keys(loaded).length === 0) {
+      showSheetStatus('불러온 데이터가 없습니다. 시트 ID와 탭 이름을 확인해주세요.', 'err');
+      return;
+    }
+    Object.assign(allData, loaded);
+    showSheetStatus(`✓ ${Object.keys(loaded).join(', ')} 데이터 불러오기 완료!`, 'ok');
+    setTimeout(() => {
+      cancelSettings();
+      renderSelectScreen();
+    }, 1200);
+  } catch(e) {
+    showSheetStatus('오류: ' + e.message, 'err');
+  }
+}
+
+async function fetchSheetTab(sheetId, apiKey, tabName) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(tabName)}?key=${apiKey}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`시트 불러오기 실패 (${res.status}). API 키 또는 시트 ID를 확인하세요.`);
+  const json = await res.json();
+  const rows = json.values;
+  if (!rows || rows.length < 2) return null;
+
+  const header = rows[0].map(h => h.trim().toLowerCase());
+  const catIdx  = header.indexOf('category');
+  const symIdx  = header.indexOf('symptoms');
+  const symKoIdx = header.indexOf('symptoms_ko');
+  const ansIdx  = header.indexOf('answers');
+  const expIdx  = header.indexOf('explain');
+
+  if (catIdx === -1 || symIdx === -1 || ansIdx === -1) {
+    throw new Error(`'${tabName}' 탭의 헤더가 올바르지 않습니다. category, symptoms, answers 열이 필요합니다.`);
+  }
+
+  const questions = [];
+  const catSet = new Set();
+
+  rows.slice(1).forEach((row, i) => {
+    const category = (row[catIdx] || '').trim();
+    const sympRaw  = (row[symIdx]  || '').trim();
+    const sympKoRaw = symKoIdx !== -1 ? (row[symKoIdx] || '').trim() : sympRaw;
+    const ansRaw   = (row[ansIdx]  || '').trim();
+    const explain  = expIdx !== -1 ? (row[expIdx] || '').trim() : '';
+
+    if (!category || !sympRaw || !ansRaw) return;
+
+    const symptoms    = sympRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const symptoms_ko = sympKoRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const answers     = ansRaw.split(',').map(a => a.trim()).filter(Boolean);
+
+    catSet.add(category);
+    questions.push({ category, symptoms, symptoms_ko: symptoms_ko.length ? symptoms_ko : symptoms, answers, explain, id: `${tabName}_${i}` });
+  });
+
+  const categories = ['전체', ...catSet];
+  return { questions, categories };
+}
+
+function showSheetStatus(msg, type) {
+  const el = document.getElementById('sheetStatus');
+  el.textContent = msg;
+  el.className = 'sheet-status ' + type;
+  el.style.display = '';
+}
+
+// ══════════════════════════════
+//  증상 모드 토글
+// ══════════════════════════════
+function toggleSymptomMode() {
+  symptomMode = symptomMode === 'ko' ? 'hanja' : 'ko';
+  document.getElementById('modeLabel').textContent = symptomMode === 'ko' ? '한글' : '음독';
+  saveMode();
+  // 퀴즈 진행 중이면 현재 문제 증상 다시 그리기
+  if (document.getElementById('quizCard').style.display !== 'none') {
+    const q = questions[currentIdx];
+    if (q) renderSymptoms(q);
+  }
+}
+
+function getSymptoms(q) {
+  if (symptomMode === 'hanja') return q.symptoms;
+  return q.symptoms_ko || q.symptoms;
+}
+
+function renderSymptoms(q) {
+  document.getElementById('symptomsArea').innerHTML =
+    getSymptoms(q).map(s => `<span class="symptom-tag">${s}</span>`).join(' ');
+}
+
+// ══════════════════════════════
+//  카테고리 선택 화면
+// ══════════════════════════════
+function renderSelectScreen() {
+  document.getElementById('selectScreen').style.display = 'block';
+  document.getElementById('settingsScreen').style.display = 'none';
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('quizCard').style.display = 'none';
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('headerSubtitle').textContent = '처방 선택 퀴즈 · 병증 선택 후 시작';
+  document.getElementById('modeLabel').textContent = symptomMode === 'ko' ? '한글' : '음독';
+
+  // 과목 탭
+  currentSubjectList = Object.keys({ ...BUILTIN_DATA, ...allData });
+  const tabsEl = document.getElementById('subjectTabs');
+  tabsEl.innerHTML = '';
+  currentSubjectList.forEach((subj, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'subject-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = subj;
+    btn.onclick = () => {
+      document.querySelectorAll('.subject-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentSubject = subj;
+      renderCategoryGrid(subj);
+    };
+    tabsEl.appendChild(btn);
+  });
+
+  currentSubject = currentSubjectList[0] || '간계';
+  renderCategoryGrid(currentSubject);
+}
+
+function renderCategoryGrid(subject) {
+  const data = allData[subject] || BUILTIN_DATA[subject] || { questions: [], categories: ['전체'] };
+  const allQs = data.questions;
+  const cats  = data.categories;
+
+  const grid = document.getElementById('categoryGrid');
+  grid.innerHTML = '';
+
+  // 별표 문제
+  const starCount = allQs.filter(q => starredIds.has(getQId(q, subject))).length;
+  if (starredIds.size > 0) {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn cat-btn-star';
+    btn.innerHTML = `<span class="cat-btn-name">⭐ 별표 문제</span><span class="cat-btn-count">${starCount}문제</span>`;
+    btn.onclick = () => startStarQuiz(subject);
+    grid.appendChild(btn);
+  }
+
+  cats.forEach(cat => {
+    const count = cat === '전체' ? allQs.length : allQs.filter(q => q.category === cat).length;
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat === '전체' ? ' cat-btn-all' : '');
+    btn.innerHTML = `<span class="cat-btn-name">${cat}</span><span class="cat-btn-count">${count}문제</span>`;
+    btn.onclick = () => startQuiz(subject, cat);
+    grid.appendChild(btn);
+  });
+}
+
+// ══════════════════════════════
+//  퀴즈 시작
+// ══════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getQId(q, subject) {
+  return q.id || `${subject}_${q.category}_${q.answers.join(',')}`;
+}
+
+function startQuiz(subject, categoryKey) {
+  const data = allData[subject] || BUILTIN_DATA[subject] || { questions: [] };
+  currentCategory = categoryKey;
+  currentSubject  = subject;
+  const pool = categoryKey === '전체' ? data.questions : data.questions.filter(q => q.category === categoryKey);
+  questions = shuffle(pool.map((q, i) => ({ ...q, id: getQId(q, subject) })));
+  beginQuiz(categoryKey);
+}
+
+function startStarQuiz(subject) {
+  const data = allData[subject] || BUILTIN_DATA[subject] || { questions: [] };
+  currentSubject = subject;
+  currentCategory = '⭐ 별표';
+  const pool = data.questions.filter(q => starredIds.has(getQId(q, subject)));
+  if (pool.length === 0) { showToast('별표 문제가 없어요!'); return; }
+  questions = shuffle(pool.map(q => ({ ...q, id: getQId(q, subject) })));
+  beginQuiz('⭐ 별표');
+}
+
+function startStarReview() {
+  startStarQuiz(currentSubject);
+}
+
+function beginQuiz(label) {
+  currentIdx = 0; correctCount = 0; wrongCount = 0;
+  passedIndices = []; passMode = false;
+  document.getElementById('selectScreen').style.display = 'none';
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('progressWrap').style.display = '';
+  document.getElementById('quizCard').style.display = '';
+  document.getElementById('headerSubtitle').textContent = `처방 선택 퀴즈 · ${label}`;
+  loadQuestion();
+}
+
+// ══════════════════════════════
+//  문제 로드
+// ══════════════════════════════
+function buildOptions(answers) {
+  const s = new Set(answers);
+  const pool = shuffle(ALL_PRESCRIPTIONS.filter(p => !s.has(p)));
+  const extras = pool.slice(0, Math.min(10 - answers.length, pool.length));
+  return shuffle([...answers, ...extras]);
+}
+
+function loadQuestion() {
+  revealed = false; selectedAnswers = new Set(); wrongSelected = new Set();
+
+  const total = questions.length + passedIndices.length;
+  const done  = correctCount + wrongCount;
+  const q = questions[currentIdx];
+
+  currentQuestionId = q.id;
+
+  document.getElementById('progressText').textContent = `${done + 1} / ${total}`;
+  document.getElementById('scoreText').textContent     = `정답 ${correctCount} | 오답 ${wrongCount}`;
+  document.getElementById('barFill').style.width       = `${(done / total) * 100}%`;
+
+  const passEl = document.getElementById('passBadge');
+  if (passedIndices.length > 0) {
+    passEl.style.display = '';
+    passEl.textContent = `패스 ${passedIndices.length}`;
+  } else { passEl.style.display = 'none'; }
+
+  document.getElementById('categoryBadge').textContent = q.category;
+  document.getElementById('questionNum').textContent   = `문제 ${done + 1}`;
+  renderSymptoms(q);
+  document.getElementById('instruction').textContent =
+    q.answers.length === 1 ? '▸ 해당하는 처방 1개를 선택하시오.' : `▸ 해당하는 처방 ${q.answers.length}개를 모두 선택하시오.`;
+
+  // 별표 버튼
+  const starBtn = document.getElementById('starBtn');
+  if (starredIds.has(currentQuestionId)) {
+    starBtn.classList.add('starred');
+    starBtn.textContent = '★ 별표';
+  } else {
+    starBtn.classList.remove('starred');
+    starBtn.textContent = '☆ 별표';
+  }
+
+  // 보기
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  buildOptions(q.answers).forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn'; btn.textContent = opt;
+    btn.onclick = () => handleClick(opt, q, btn);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('answerPanel').classList.remove('show');
+  document.getElementById('nextBtn').classList.remove('show');
+
+  // 패스 버튼: 패스 모드(재풀이)이거나 이미 패스된 문제면 비활성
+  const passBtn = document.getElementById('passBtn');
+  passBtn.disabled = passMode;
+  passBtn.style.display = 'block';
+}
+
+// ══════════════════════════════
+//  정답 클릭
+// ══════════════════════════════
+function handleClick(chosen, q, btn) {
+  if (revealed || btn.classList.contains('wrong') || btn.classList.contains('correct')) return;
+  if (q.answers.includes(chosen)) {
+    selectedAnswers.add(chosen);
+    btn.classList.add('correct'); btn.disabled = true;
+    const m = document.createElement('span'); m.className = 'result-mark'; m.textContent = '✓'; btn.appendChild(m);
+    if (selectedAnswers.size === q.answers.length) revealAnswer(q);
+  } else {
+    wrongSelected.add(chosen);
+    btn.classList.add('wrong');
+    const m = document.createElement('span'); m.className = 'result-mark'; m.textContent = '✗'; btn.appendChild(m);
+  }
+}
+
+function revealAnswer(q) {
+  revealed = true;
+  const ok = wrongSelected.size === 0;
+  if (ok) correctCount++; else wrongCount++;
+  document.querySelectorAll('.opt-btn').forEach(b => {
+    if (!b.classList.contains('correct') && !b.classList.contains('wrong')) { b.classList.add('dimmed'); b.disabled = true; }
+  });
+  document.getElementById('scoreText').textContent = `정답 ${correctCount} | 오답 ${wrongCount}`;
+  const badge = ok
+    ? '<span class="feedback-badge badge-correct">정답!</span>'
+    : '<span class="feedback-badge badge-wrong">오답 포함</span>';
+  document.getElementById('correctList').innerHTML = badge + ' ' + q.answers.join('　·　');
+  document.getElementById('explainText').textContent = q.explain || '';
+  document.getElementById('answerPanel').classList.add('show');
+  document.getElementById('nextBtn').classList.add('show');
+  document.getElementById('passBtn').style.display = 'none';
+}
+
+// ══════════════════════════════
+//  패스
+// ══════════════════════════════
+function passQuestion() {
+  passedIndices.push(currentIdx);
+  currentIdx++;
+  if (currentIdx >= questions.length) {
+    // 남은 문제 없으면 패스 문제 재풀이
+    enterPassMode();
+  } else {
+    loadQuestion();
+  }
+}
+
+function enterPassMode() {
+  if (passedIndices.length === 0) { showResult(); return; }
+  passMode = true;
+  showToast(`패스한 ${passedIndices.length}문제를 다시 풀게요!`);
+  // passedIndices를 새 questions로 재구성
+  const passedQs = passedIndices.map(i => questions[i]);
+  questions = shuffle(passedQs);
+  passedIndices = [];
+  currentIdx = 0;
+  loadQuestion();
+}
+
+// ══════════════════════════════
+//  다음 문제
+// ══════════════════════════════
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx >= questions.length) {
+    if (!passMode && passedIndices.length > 0) {
+      enterPassMode();
+    } else {
+      showResult();
+    }
+    return;
+  }
+  loadQuestion();
+}
+
+// ══════════════════════════════
+//  별표
+// ══════════════════════════════
+function toggleStar() {
+  if (!currentQuestionId) return;
+  if (starredIds.has(currentQuestionId)) {
+    starredIds.delete(currentQuestionId);
+    document.getElementById('starBtn').classList.remove('starred');
+    document.getElementById('starBtn').textContent = '☆ 별표';
+    showToast('별표 해제');
+  } else {
+    starredIds.add(currentQuestionId);
+    document.getElementById('starBtn').classList.add('starred');
+    document.getElementById('starBtn').textContent = '★ 별표';
+    showToast('별표 체크!');
+  }
+  saveStars();
+}
+
+// ══════════════════════════════
+//  결과
+// ══════════════════════════════
+function showResult() {
+  document.getElementById('quizCard').style.display = 'none';
+  document.getElementById('progressWrap').style.display = 'none';
+  const total = correctCount + wrongCount;
+  const pct   = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+  let icon = '🔥';
+  if (pct >= 90) icon = '🏆'; else if (pct >= 70) icon = '⭐'; else if (pct < 40) icon = '📖';
+  document.getElementById('resultIcon').textContent = icon;
+  document.getElementById('resultCategoryLabel').textContent = `[ ${currentSubject} · ${currentCategory === '전체' ? '전체 문제' : currentCategory} ]`;
+  document.getElementById('resultScore').textContent = `${correctCount} / ${total}`;
+  document.getElementById('resultDetail').innerHTML = `정답률 ${pct}%<br>정답 ${correctCount}문제 · 오답 ${wrongCount}문제`;
+
+  // 별표 문제 있으면 버튼 보여주기
+  const data = allData[currentSubject] || BUILTIN_DATA[currentSubject] || { questions: [] };
+  const starCount = data.questions.filter(q => starredIds.has(getQId(q, currentSubject))).length;
+  const starBtn = document.getElementById('starReviewBtn');
+  if (starCount > 0 && currentCategory !== '⭐ 별표') {
+    starBtn.textContent = `⭐ 별표 문제 ${starCount}개 다시 풀기`;
+    starBtn.classList.add('show');
+  } else {
+    starBtn.classList.remove('show');
+  }
+
+  document.getElementById('resultScreen').classList.add('show');
+}
+
+function restartSame() {
+  if (currentCategory === '⭐ 별표') { startStarQuiz(currentSubject); return; }
+  startQuiz(currentSubject, currentCategory);
+}
+
+function goSelect() { renderSelectScreen(); }
+
+// ══════════════════════════════
+//  토스트
+// ══════════════════════════════
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+// ══════════════════════════════
+//  초기화
+// ══════════════════════════════
+loadStorage();
+renderSelectScreen();
+</script>
+</body>
+</html>
